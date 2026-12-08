@@ -1844,7 +1844,7 @@ function gameOver() {
   AudioPlayer.pauseTheme();
   AudioPlayer.play("Game Over");
   
-  var innerHTML = "<div style='font-size:49px;padding-top: " + (innerHeight / 2 - 28/*49*/) + "px'>GAME OVER</div>";
+  var innerHTML = "<div style='font-size:36px;padding-top: " + (innerHeight / 2 - 28) + "px'>FIN DE LA PARTIDA</div>";
   // innerHTML += "<p style='font-size:14px;opacity:.49;width:490px;margin:auto;margin-top:49px;'>";
   // innerHTML += "You have run out of lives. Maybe you're not ready for playing real games...";
   innerHTML += "</p>";
@@ -1863,6 +1863,7 @@ function gameRestart() {
   body.style.visibility = "hidden";
   body.innerHTML = body.style.paddingTop = body.style.fontSize = "";
   body.appendChild(canvas);
+  renderAutoRespawnButton();
   gameon = true;
   map.random ? setMapRandom() : setMap(1,1);
   TimeHandler.addEvent(function() { body.style.visibility = ""; });

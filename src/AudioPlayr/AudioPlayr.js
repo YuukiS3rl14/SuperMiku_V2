@@ -182,7 +182,7 @@ function AudioPlayr(settings) {
       sounds[i].volume = muted ? 0 : (sounds[i].volume_real || 1);
     // If specified, store this in localStorage
     if(localStorageMuted) 
-      localStorage[localStorageMuted] = muted;
+      localStorage[localStorageMuted] = String(muted);
   }
   
   // Public: simple pause and resume functions
@@ -316,7 +316,7 @@ function AudioPlayr(settings) {
     
     // If specified, use localStorageMuted to record muted's value
     if(localStorageMuted)
-      muted = localStorage[localStorageMuted];
+      muted = localStorage[localStorageMuted] === "true";
     
     // Preload everything!
     libraryLoad();

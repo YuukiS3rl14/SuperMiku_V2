@@ -61,7 +61,6 @@ function setEditorLibrary() {
       heightoff: 0,
       minimum: 1,
       followerUpdate: editorFollowerUpdateStandard,
-      prefunc: pushPreThing,
       outerok: true
     },
     placed: [],
@@ -112,11 +111,6 @@ function setEditorLibrary() {
       Floor: { 
         arguments: { width: 8 },
         mydefaults: { width: 8 },
-        prefunc_custom: function(prestatement, placer, reference, args) {
-          var output = "Floor, " + prestatement.xloc + ", " + (prestatement.yloc);
-          if(args[1]) output += ", " + args[1];
-          return output;
-        }
       },
       Brick: {
         arguments: {
@@ -125,18 +119,10 @@ function setEditorLibrary() {
         followerUpdate: function(reference, pairs) {
           var output = [],
               content = pairs.contents;
-          output.push(window[pairs.contents]);
+          output.push({ Coins: Coins, Star: Star }[content]);
           
           return output;
         },
-        prefunc_custom: function(prestatement, placer, reference, args) {
-          var output = "Brick, ";
-          output += prestatement.xloc + ", " + (prestatement.yloc);
-          if(placer.contents) {
-            output += ", " + placer.contents[0].name;
-          }
-          return output;
-        }
       },
       Block: {
         arguments: {
@@ -147,35 +133,11 @@ function setEditorLibrary() {
           var output = [],
               content = pairs.contents;
           if(content == "1Up Mushroom") output.push([Mushroom, 1]);
-          else output.push(window[pairs.contents]);
+          else output.push({ Coin: Coin, Mushroom: Mushroom, Star: Star }[content]);
           
-          if(pairs.hidden == "True") {
-            TimeHandler.addEvent(function() { editor.follower.hidden = true; });
-            output.push(1);
-          }
+          if(pairs.hidden == "True") output.push(true);
           return output;
         },
-        prefunc_custom: function(prestatement, placer, reference, args) {
-          var output = "Block, ",
-              contents = placer.contents,
-              contained = contents[0].name;
-          output += prestatement.xloc + ", " + prestatement.yloc;
-          
-          // If it's got unusal contents, mark them
-          if(contained != "Coin") {
-            // Contents are generally just the function name (Coins by default), with 1Up and Death mushrooms being the exception
-            if(contained == "Mushroom" && contents[1]) {
-              output += ", [Mushroom, " + String(contents[1]) + "]";
-            }
-            else output += ", " + contained;
-            // Hidden is simply a bool
-            if(placer.hidden) output += ", true";
-          } 
-          // Otherwise only add more if it's hidden
-          else if(placer.hidden) output += ", false, true";
-          
-          return output;
-        }
       },
       Cannon: {
         arguments: { height: 8 },
@@ -183,8 +145,6 @@ function setEditorLibrary() {
       },
       Pipe: {
         width: 16,
-        prefunc: pushPrePipe,
-        prefunc_solo: true,
         arguments: {
           height: 8,
           Pirhana: Boolean
@@ -192,7 +152,7 @@ function setEditorLibrary() {
         followerUpdate: function(reference, pairs) {
           var output = [];
           output.push(Number(pairs.height));
-          output.push(Boolean(pairs.Pirhana));
+          output.push(pairs.Pirhana === "True");
           return output;
         },
         sprite_source: "top"
@@ -202,11 +162,6 @@ function setEditorLibrary() {
           width: 8,
           height: 8
         },
-        prefunc_custom: function(prestatement, placer, reference, args) {
-          var output = "Stone, " + prestatement.xloc + ", " + (prestatement.yloc);
-          output += ", " + args[1] + ", " + args[2];
-          return output;
-        }
       },
       Coral: {
         arguments: { height: 8 }
@@ -224,47 +179,6 @@ function setEditorLibrary() {
           return [[length, dt], hidden];
         }
       },
-      // Disabled because of super glitches, but I really want to put it back in!!
-      /*Platform: {
-        height: 4,
-        arguments: {
-          width: 2,
-          movement: ["false", "Falling", "Floating", "Sliding", "Transport"]
-        },
-        mydefaults: { width: 4 },
-        previewsize: true,
-        followerUpdate: function(reference, pairs) {
-          var output = [],
-              movement = pairs.movement;
-          output.push(pairs.width);
-          switch(movement) {
-            case "Falling": output.push(moveFalling); break;
-            case "Floating": output.push(moveFloating); break;
-            case "Sliding": output.push(moveSliding); break;
-            case "Transport": output.push(collideTransport); break;
-          }
-          return output;
-        },
-        prefunc_custom: function(prestatement, placer, reference, args) {
-          var output = "Platform, " + prestatement.xloc + ", " + (prestatement.yloc),
-              movement = args[2];
-          switch(movement) {
-            case moveFalling: output += ", moveFalling"; break;
-            case moveFloating: output += ", [moveFloating, 8, 72]"; break;
-            case moveSliding: 
-              var xloc = prestatement.xloc || 0;
-              output += ", [moveSliding";
-              output += ", " + (xloc - 24);
-              output += ", " + (xloc + 24);
-              output += "]";
-            break;
-            case collideTransport:
-              output += ", collideTransport";
-            break;
-          }
-          return output;
-        }
-      },*/
       Springboard: {
         height: 14.5,
         heightoff: 1.5
@@ -285,11 +199,6 @@ function setEditorLibrary() {
       Water: {
         width: 4,
         height: 4,
-        prefunc: fillPreWater,
-        prefunc_solo: true,
-        prefunc_custom: function(prestatement, placer, reference, args) {
-          return prestatement.xloc + ", " + (prestatement.yloc)/* + ", " + args[0]*/;
-        }
       }
     }
   };
@@ -299,7 +208,7 @@ function setEditorLibrary() {
       defaults = editor.defaults,
       group, me, locj, i, j;
   // For each group in editor...
-  for(i in editor) {
+  for(i of ["characters", "solids", "scenery"]) {
     group = editor[i];
     // For each thing in that group...
     for(j in editor[i]) {
@@ -317,12 +226,7 @@ function setEditorLibrary() {
     proliferate(me, {
       createfunc: function(me) { return ThingCreate(Sprite, me.spritename); },
       spritename: i,
-      prefunc_custom: function(prestatement, placer, reference, args) {
-        return "'" + reference.spritename + "', " + prestatement.xloc + ", " + (prestatement.yloc - reference.height);
-      }
     }, true);
-    // These must happen
-    if(me.prefunc == pushPreThing) me.prefunc = pushPreScenery;
   }
 }
 
@@ -340,7 +244,7 @@ function setEditorHTML() {
 
 // The sidebar contains the main options for placing thing
 function createEditorSidebar() {
-  var optionNames = ["Solids", "Characters", "Scenery", "Settings"],
+  var optionNames = { Solids: "Sólidos", Characters: "Personajes", Scenery: "Decoración", Settings: "Ajustes" },
       // The main elements
       sidebar = editor.sidebar = createElement("div", {
         id: "sidebar"
@@ -363,9 +267,10 @@ function createEditorSidebar() {
   // Dat element structure
   sidebar.appendChild(category);
   category.appendChild(sectionselect);
-  for(i in optionNames) {
+  for(const [value, label] of Object.entries(optionNames)) {
     sectionselect.appendChild(createElement("option", {
-      innerText: optionNames[i]
+      value: value,
+      innerText: label
     }));
   }
   sidebar.appendChild(options);
@@ -438,11 +343,13 @@ function createEditorScrollers() {
 
 function editorFollowerHide() {
   var follower = editor.follower;
+  if(!follower) return;
   follower.hiddenOld = follower.hidden;
   follower.hidden = true;
 }
 function editorFollowerShow() {
   var follower = editor.follower;
+  if(!follower) return;
   follower.hidden = follower.hiddenOld;
 }
 
@@ -505,23 +412,25 @@ function createEditorGuideLines() {
 // The controls supply typical ops like undo and save
 function setEditorControls(names) {
   names = names || ["load", "save", "reset", "undo"/*, "erase"*/];
+  var labels = { load: "Cargar", save: "Guardar", reset: "Reiniciar", undo: "Deshacer", Cancel: "Cancelar" };
   var previous = document.getElementById("controls"),
       container = createElement("div", {id: "controls"}),
       controls = editor.controls = {container: container},
       name, div, i;
   
   // Clear anything previously existing
-  if(previous) previous.innerHTML = "";
+  if(previous) previous.remove();
   
   // For each name, add a div
   for(i in names) {
     name = names[i];
-    div = createElement("div", {
+    div = createElement("button", {
       id: name,
-      alt: name,
+      type: "button",
+      title: labels[name],
       className: "control",
       style: { backgroundImage: "url(Theme/" + name + ".gif)" },
-      innerHTML: "<div class='controltext'>" + name + "</div>",
+      innerHTML: "<span class='controltext'>" + labels[name] + "</span>",
       onclick: editorClickControl
     });
     
@@ -685,7 +594,7 @@ function editorSetSectionSettings() {
       html = "<table>",
       rows;
   
-  html += "<h3 class='title'>Settings</h3>";
+  html += "<h3 class='title'>Ajustes</h3>";
   
   // Add the options, some of which are non-standard
   html += addArgumentOption("night", Boolean, settings.night);
@@ -779,19 +688,22 @@ function addArgumentOption(name, value, ref, mydefaults) {
   switch(value) {
     case Infinity: text += "Inf"; break;
     case Boolean:
-      text += "<select name='" + name + "' value='" + (value ? "true" : "false") + "'><option>False</option><option>True</select>";
+      text += "<select name='" + name + "'><option>False</option><option"
+        + (ref ? " selected" : "") + ">True</option></select>";
     break;
     case Number:
       text += "<input name='" + name + "' value='" + String(value || 0) + "' type='Number'>";
     break;
     default: 
       switch(typeof(value)) {
-        case "number": text += "<span class='optspan'>" + value + "x</span><input name='" + name + "' type='Number' class='text' value='" + (mydefaults[name] || 1) + "'>"; break;
+        case "number": text += "<span class='optspan'>" + value + "x</span><input name='" + name + "' type='Number' class='text' min='" + (name === "fireballs" ? "0' max='24" : "1' max='256") + "' value='" + (mydefaults[name] || 1) + "'>"; break;
         case "string": text += "<input name='" + name + "' type='text' class='text wide' value='" + value + "'>"; break;
         case "object":
           text += "<select name='" + name + "'>";
-          for(i in value) text += "<option>" + value[i] + "</option>";
-          text += "<select>";
+          for(const option of value) {
+            text += "<option" + (option === ref ? " selected" : "") + ">" + option + "</option>";
+          }
+          text += "</select>";
         break;
       }
     break;
@@ -833,7 +745,8 @@ function editorUpdateFollower(event) {
   if(editor.in_settings) return editorUpdateSettingsOption(event);
   
   var current_thing = editor.current_thing,
-      args, follower; 
+      pairs = editorGetArguments(),
+      follower;
   
   // If there's already one, kill it
   if(follower = editor.follower) {
@@ -843,16 +756,22 @@ function editorUpdateFollower(event) {
   
   // If it has its own function (e.g. a Sprite currier), use that
   if(current_thing.createfunc) {
-    follower = current_thing.createfunc(editor.current_thing, editorGetArguments());
+    follower = current_thing.createfunc(current_thing, pairs);
   }
   // Otherwise pass it to ThingCreate with arguments
   else follower = ThingCreate(
       window[editor.current_thing_name],
-      current_thing.followerUpdate(editor.current_thing, editorGetArguments())
+      current_thing.followerUpdate(current_thing, pairs)
     );
   // Arguments set things such as size and adding
     
   editor.follower = follower;
+  follower.editorOptions = {};
+  for (const [name, rule] of Object.entries(current_thing.arguments || {})) {
+    const value = pairs[name];
+    follower.editorOptions[name] = rule === Boolean ? value === "True"
+      : typeof rule === "number" ? Number(value) : value;
+  }
   // Also give it things like the CSS ID and the onclick
   proliferate(follower, {
     id: "follower",
@@ -860,6 +779,7 @@ function editorUpdateFollower(event) {
     lookleft: true, // just in case (for HammerBro throwing)
     nocollide: true,
     reference: current_thing,
+    editorType: editor.current_thing_name,
     onclick: editorMouseClick
   }, true);
   
@@ -956,9 +876,7 @@ function editorFollowerUpdateStandard(reference, pairs) {
 function editorClickControl(event) {
   // So the editor knows not to place anything
   editorPreventClicks();
-  // This can either be the control or the control's firstChild
-  var target = event.target;
-  if(!target.id) target = target.parentNode;
+  var target = event.currentTarget;
   window["editorControl" + capitalizeFirst(target.id)]();
   // This should stop it from causing a placement
   event.preventDefault();
@@ -978,6 +896,7 @@ function editorControlUndo() {
   
   if(last && !last.player) {
     killNormal(last);
+    for (const child of last.editorChildren || []) killNormal(child);
   }  
 }
 
@@ -990,130 +909,104 @@ function editorControlReset() {
   TimeHandler.addEventInterval(editorControlUndo, timer, len);
 }
 
-// Creates the function and displays the submission window to the user
+const editorLevelStorageKey = "superMiku.editorLevel.v1";
+const editorLevelSettings = /^(Overworld|Underworld|Underwater|Castle|Sky)( Night)?( true)?$/;
+
 function editorControlSave() {
-  // if(editor.playing || editor.placed.length == 0) return;
-  
-  // Display the input/submission window to the user
-  var rawfunc = editor.rawfunc = editorGetRawFunc(),
-      title = "<span style='font-size:1.4em;'>Hit Submit below to start playing!</span>",
-      p = "<p style='font-size:.7em;line-height:140%'>This map will be resumed automatically the next time you use the editor on this computer.<br>Alternately, you may copy this text to work on again later using Load (the button next to Save). </p>",
-      menu = editorCreateInputWindow(title + "<br>" + p, rawfunc, editorSubmitGameFuncPlay);
-  
-  return rawfunc;
+  editorCreateInputWindow(
+    "Copia el JSON para compartir este nivel. Pulsa Aceptar para guardarlo en este navegador y jugar.",
+    JSON.stringify(editorGetLevel(), null, 2),
+    () => editorSubmitLevel(true)
+  );
 }
 
-// Stops playing (really just calls loadEditor)
 function editorControlCancel() {
   loadEditor();
 }
 
-// Gets the string version of the editor function
-function editorGetRawFunc() {
-  var placed = editor.placed,
-      lenm1 = placed.length - 1,
-      statements = new Array(i),
-      // Using the simple Function constructor, the map is the first argument
-      rawfunc = "  var map = arguments[0] || new Map();\n",
-      i;
-  
-  // Start the raw func off with the time, location, and area
-  rawfunc += "\n  map.time = " + data.time.amount + ";";
-  rawfunc += "\n  map.locs = [ new Location(0, true) ];";
-  rawfunc += "\n  map.areas = [";
-  rawfunc += "\n    new Area('" + area.setting + "', function() {";
-  rawfunc += "\n      setLocationGeneration(0);\n\n";
-  
-  // Generate the pre-statements based on what's placed
-  for(i = lenm1; i >= 0; --i) {
-    // Manipulations are done by the editorPreStatement object
-    statements[i] = new editorPreStatement(placed[i]);
-  }
-  
-  // Sort the pre-statements, for cleanliness
-  statements.sort(prethingsorter);
-  
-  // With them sorted, turn them all into strings (with the 6 spaces in front)
-  for(i = lenm1; i >= 0; --i) {
-    // Manipulations are done by the editorPreStatement object
-    statements[i] = "      " + statements[i].statement;
-  }
-  
-  // So that annoying loading glitch doesn't happen
-  statements = removeDuplicates(statements);
-  
-  // Add these statements to the raw function
-  rawfunc += statements.join("\n");
-  
-  // Finish off the area function
-  rawfunc += "\n    })";
-  rawfunc += "\n  ];";
-  rawfunc += "\n  return map;"
-  
-  return rawfunc;
+function editorGetLevel() {
+  const items = editor.placed.map(thing => ({
+    group: thing.libtype,
+    type: thing.editorType,
+    x: (gamescreen.left - editor.xloc + thing.left) / unitsize,
+    y: map.floor - thing.top / unitsize + (thing.editorYOffset || 0),
+    options: thing.editorOptions
+  }));
+  return {
+    version: 1,
+    setting: area.setting,
+    time: Math.max(1, Math.min(9999, data.time.amount)),
+    items
+  };
 }
 
-// Generates a prestatement based off a placed object
-function editorPreStatement(placer) {
-  this.placer = placer;
-  
-  // Positioning is important
-  this.xloc = (gamescreen.left + placer.left) / unitsize;
-  this.yloc = map.floor - placer.top / unitsize;
-  
-  // Reference and arguments are used to make the statement
-  // Using them, get the statement
-  this.statement = editorGetStatement(this, placer, placer.reference, placer.args);
-}
+function editorReadLevel(text) {
+  if (text.length > 256_000) throw new Error("El nivel excede el tamaño permitido.");
+  let level;
+  try {
+    level = JSON.parse(text);
+  } catch {
+    throw new Error("Pega un nivel válido en formato JSON. El texto de versiones anteriores se puede copiar sin ejecutarlo.");
+  }
+  if (!level || level.version !== 1 || typeof level.setting !== "string"
+      || !editorLevelSettings.test(level.setting) || !Number.isInteger(level.time)
+      || level.time < 1 || level.time > 9999 || !Array.isArray(level.items) || level.items.length > 512) {
+    throw new Error("La configuración del nivel no es válida o excede el límite de 512 objetos.");
+  }
 
-// Given a prestatement, this returns the string
-function editorGetStatement(prestatement, placer, reference, args) {
-  // If there isn't a reference, try to get it from the library
-  if(!reference) {
-    reference = editor[placer.libtype][placer.title];
-    // If it's still not there, ignore this thing (like ScrollBlocker)
-    if(!reference) return "";
-  }
-  
-  // The statement always starts with the reference's pre-function
-  var statement = (reference.prefunc || pushPreThing).name,
-      numargs = args.length,
-      argstrings, arg;
-  
-  // If it has a custom prefunction creator (like scenery), do that
-  if(reference.prefunc_custom) {
-    statement += "(" + reference.prefunc_custom(prestatement, placer, reference, args) + ");";
-  }
-  // Otherwise generate the arguments
-  else {
-    argstrings = [];
-    
-    // Unless reference specifies not to, add the placer's title
-    if(!reference.prefunc_solo) argstrings.push(placer.title);
-    // else argstrings.push(placer.prefunc);
-    
-    // Start the argstrings off with the xloc and yloc
-    argstrings.push(String(prestatement.xloc));
-    argstrings.push(String(prestatement.yloc));
-  
-    // For each argument (0 is the thing, so 1 onward), add it to the array of strings
-    for(var i = 1; i < numargs; ++i) {
-      // Add it, giving the thing apostrophes if needed
-      switch(typeof(arg = args[i])) {
-        case "undefined": break;
-        case "number": arg = String(round(arg)); break;
-        default: arg = String(arg); break;
-      }
-      // Don't add it if it's undefined
-      if(typeof(arg) != "undefined")
-        argstrings.push(arg);
+  const groups = ["characters", "solids", "scenery"];
+  for (const item of level.items) {
+    if (!item || !groups.includes(item.group) || typeof item.type !== "string"
+        || !Object.hasOwn(editor[item.group], item.type)
+        || !Number.isFinite(item.x) || Math.abs(item.x) > 32768
+        || !Number.isFinite(item.y) || Math.abs(item.y) > 512
+        || !item.options || typeof item.options !== "object" || Array.isArray(item.options)) {
+      throw new Error("El nivel contiene un objeto o una posición no admitidos.");
     }
-  
-    // Make the statement use the arguments, joined by commas
-    statement += "(" + argstrings.join(", ") + ");";
+    const rules = editor[item.group][item.type].arguments || {};
+    const entries = Object.entries(rules);
+    if (Object.keys(item.options).length !== entries.length) {
+      throw new Error("Faltan o sobran opciones en un objeto.");
+    }
+    for (const [name, rule] of entries) {
+      const value = item.options[name];
+      const valid = rule === Boolean ? typeof value === "boolean"
+        : Array.isArray(rule) ? rule.includes(value)
+        : Number.isInteger(value) && value >= (name === "fireballs" ? 0 : 1)
+          && value <= (name === "fireballs" ? 24 : 256);
+      if (!valid) throw new Error("El nivel contiene una opción de objeto no admitida.");
+    }
   }
-  
-  return statement;
+  return level;
+}
+
+function editorCreatePlacement(item) {
+  const reference = editor[item.group][item.type];
+  const pairs = Object.fromEntries(Object.entries(item.options).map(([name, value]) =>
+    [name, typeof value === "boolean" ? (value ? "True" : "False") : value]
+  ));
+  const args = reference.followerUpdate(reference, pairs);
+  let placement;
+  let children = [];
+  if (item.type === "Pipe") {
+    placement = pushPrePipe(item.x, item.y - args[0], ...args);
+    if (placement.object.pirhana) children.push(placement.object.pirhana);
+  } else if (item.type === "Water") {
+    let fill;
+    [placement, fill] = fillPreWater(item.x, item.y, 1);
+    children.push(fill.object);
+  } else if (item.group === "scenery") {
+    placement = pushPreScenery(item.type, item.x, item.y - reference.height);
+  } else {
+    placement = pushPreThing(window[item.type], item.x, item.y, ...args);
+  }
+  const object = placement.object;
+  object.reference = reference;
+  object.editorType = item.type;
+  object.editorOptions = item.options;
+  object.editorYOffset = item.y - (map.floor - placement.yloc);
+  object.editorChildren = children;
+  return placement;
 }
 
 /* Erasing */
@@ -1170,34 +1063,29 @@ function eraserErases(me) {
 
 // Prompts the user to give part of a function
 function editorControlLoad() {
-  var blurb = "Paste your work in progress here, and click Submit to continue it.";
-  editorCreateInputWindow(blurb, "", editorSubmitLoad);
-}
-
-// Takes solids, characters, and scenery, and puts them int oplaced
-function addThingsToPlaced() {
-  var placed = editor.placed;
-  // Grab all the Things, and sort them
-  editor.placed = (editor.placed || []).concat(characters).concat(solids).concat(scenery);
-  placed.sort(prethingsorter);
-  // (don't include player in this)
-  placed.splice(placed.indexOf(player), 1);
-  
-  // Make the new placed all know their reference
-  for(i = placed.length - 1; i >= 0; --i) {
-    placer = placed[i];
-    placer.reference = editor[placer.libtype][placer.title];
-  }
+  const dialog = editorCreateInputWindow("Pega el JSON del nivel y pulsa Aceptar.", "", () => editorSubmitLevel(false));
+  const legacyLevel = localStorage.getItem("editorLastFunc");
+  if (!legacyLevel) return;
+  const details = document.createElement("details");
+  const summary = document.createElement("summary");
+  const archivedText = document.createElement("textarea");
+  summary.textContent = "Copiar el nivel guardado en una versión anterior";
+  archivedText.value = legacyLevel;
+  archivedText.readOnly = true;
+  archivedText.setAttribute("aria-label", "Texto original del nivel anterior");
+  details.append(summary, archivedText);
+  dialog.appendChild(details);
 }
 
 /* Editor Input/Submission Window */
 
 function editorCreateInputWindow(blurb, value, callback) {
+  editorCloseInputWindow(true);
   // Create the elements
   var bigwidth = gamescreen.unitwidth,
       div = editor.input_window = createElement("div", {
         id: "input_window",
-        innerHTML: blurb || "",
+        textContent: blurb || "",
         style: { width: bigwidth + "px" }
       }),
       input = div.input = editor.window_input = createElement("textarea", {
@@ -1205,51 +1093,47 @@ function editorCreateInputWindow(blurb, value, callback) {
         value: value || "",
         style: { width: (bigwidth - 49) + "px" }
       }),
-      submit = div.submit = createElement("div", {
+      submit = div.submit = createElement("button", {
         id: "window_submit",
+        type: "button",
         className: "window_button",
-        innerText: "Submit",
+        innerText: "Aceptar",
         onclick: callback
       }),
-      cancel = div.cancel = createElement("div", {
+      cancel = div.cancel = createElement("button", {
         id: "window_cancel",
+        type: "button",
         className: "window_button",
-        innerText: "Cancel",
-        onclick: editorCloseInputWindow
+        innerText: "Cancelar",
+        onclick: () => editorCloseInputWindow()
       });
   
   // Add them to each other, and the body
   div.appendChild(input);
   div.appendChild(submit);
   div.appendChild(cancel);
+  div.appendChild(createElement("p", { role: "status", className: "editor-level-status" }));
+  input.setAttribute("aria-label", "Datos JSON del nivel");
   body.appendChild(div);
   
   // Remove the follower
-  killNormal(editor.follower = false);
+  killNormal(editor.follower);
   editor.follower = false;
+  input.focus();
   
   return div;
 }
 
 function editorCloseInputWindow(noedit) {
-  editorPreventClicks();
-  // Delete the input window
-  removeChildSafe(window.input_window, body);
-  
-  if(!noedit) {
-    // Recreate the current thing
-    editorSetCurrentThingFromName();
-    
-    // Pretty sure this is necessary.
-    window.editing = true;
-  }
-  
-  editorUpdateFollower();
+  editor.input_window?.remove();
+  editor.input_window = editor.window_input = null;
+  if(!noedit && !editor.in_settings) editorUpdateFollower();
 }
 
 // It's as if it never happened.
 function editorClose(inmap) {
   if(!window.editor) return;
+  editorCloseInputWindow(true);
   
   // Clear any visual changes
   classRemove(body, "editor");
@@ -1291,94 +1175,82 @@ function scrollEditor(xinv, yinv) {
   editor.yloc += yinv;
 }
 
-function editorStoreLocally() {
-  // Record this in localStorage
-  localStorage.editorLastFunc = editor.rawfunc;
-}
-
-// Checks for a previously saved function, and loads if found
-function setEditorLocalRetrieval() {
-  var found = localStorage.editorLastFunc;
-  if(!found) return;
-  editor.rawfunc = round;
-  editorSubmitGameFunc();
-}
-
-// Starts the editor with a particular function from editor.rawfunc
-function editorSubmitGameFunc() {
-  // If there's no raw function known, don't do anything
-  if(!window.editor || !editor.rawfunc) return loadEditor();
-  
-  var rawfunc = editor.rawfunc,
-      mapfunc = window.custommapfunc = new Function(editor.rawfunc);
-
-  // Start the map
-  mapfuncs.Custom = { Map: mapfunc };
+function editorApplyLevel(level, playing) {
+  let placements = [];
+  mapfuncs.Custom = {
+    Map: function(customMap) {
+      customMap.time = level.time;
+      customMap.locs = [new Location(0, true)];
+      customMap.areas = [new Area(level.setting, function() {
+        setLocationGeneration(0);
+        placements = level.items.map(editorCreatePlacement);
+      })];
+    }
+  };
+  editorCloseInputWindow(true);
   window.canedit = true;
+  editor.playing = playing;
   setMap(["Custom", "Map"]);
-  window.canedit = editor.playing = false;
-  
-  // Load player and all things 
+  window.canedit = false;
+  editor.xloc = editor.yloc = 0;
+  editor.settings.setting = level.setting.split(" ")[0];
+  editor.settings.night = level.setting.includes(" Night");
+  editor.settings.alt = level.setting.endsWith(" true");
+  editor.placed = placements.map(placement => placement.object);
+
+  if (playing) {
+    setEditorControls(["Cancel"]);
+    return;
+  }
+
   entryBlank(player);
-  addThingsToPlaced();
-  
-  // Save and close
-  editorStoreLocally();
-  editorCloseInputWindow();
-}
-
-// Submits the game function, and starts playing
-function editorSubmitGameFuncPlay() {
-  editorPreventClicks();
-  editorSubmitGameFunc();
-  editorStartPlaying();
-}
-
-// Grabs the raw function from the input window
-function editorSubmitLoad() {
-  if(!window.editor || !editor.window_input) return;
-  editorPreventClicks();
-  var rawfunc = editor.window_input.value;
-  loadEditor(); 
-  editor.rawfunc = rawfunc;
-  editorSubmitGameFunc();
-}
-
-// Allows player to roam the world
-function editorStartPlaying() {
-  editorPreventClicks();
-  editor.playing = true;
-  // Place a player normally
-  placePlayer();
-  entryPlain(player);
-  nokeys = false;
-  // Retrieve each thing
-  var placed = editor.placed,
-      placer, ref, i;
-  for(i in placed) {
-    placer = placed[i];
-    thingRetrieveVelocity(placer);
-    // If it needs, give it back some defaults
-    ref = editor[placer.libtype][placer.title];
-    if(ref)
-      proliferate(placer, ref.onadds);
+  const editableObjects = new Set(placements.flatMap(placement =>
+    [placement.object, ...placement.object.editorChildren]
+  ));
+  for (const prething of [...area.presolids, ...area.precharacters, ...area.prescenery]) {
+    const thing = prething.object;
+    if (!editableObjects.has(thing) || thing.placed) continue;
+    addThing(thing, prething.xloc * unitsize - gamescreen.left, prething.yloc * unitsize);
   }
-  // Only have the cancel option now
-  setEditorControls(["Cancel"]);
+  for (const placement of placements) {
+    thingStoreVelocity(placement.object);
+    for (const child of placement.object.editorChildren) thingStoreVelocity(child);
+  }
+  map.current_character = area.precharacters.length;
+  map.current_solid = area.presolids.length;
+  map.current_scenery = area.prescenery.length;
+  setEditorTriggers();
+  if (editor.in_settings) editorSetSectionSettings();
+  else editorUpdateFollower();
 }
 
-// Checks for a rawfunc in localStorage, and loads it if possible
+function editorSubmitLevel(playing) {
+  if (!window.editor?.window_input) return;
+  let level;
+  try {
+    level = editorReadLevel(editor.window_input.value);
+  } catch (error) {
+    editor.input_window.querySelector("[role=status]").textContent = error.message;
+    return;
+  }
+  try {
+    localStorage.setItem(editorLevelStorageKey, JSON.stringify(level));
+  } catch {
+    editor.input_window.querySelector("[role=status]").textContent =
+      "El navegador no pudo guardar el nivel. Copia el JSON para conservarlo.";
+    return;
+  }
+  editorApplyLevel(level, playing);
+}
+
 function setEditorLocalRetrieval() {
-  var found = localStorage.editorLastFunc;
-  if(!found) return;
-  editor.rawfunc = found;
-  editorSubmitGameFunc();
-  editorStoreLocally();
-  
-  // For each thing now placed:
-  var placed = editor.placed, i;
-  for(i in placed) {
-    // thingRetrieveVelocity(placed[i]);
-    thingStoreVelocity(placed[i]);
+  const saved = localStorage.getItem(editorLevelStorageKey);
+  if (!saved) return;
+  let level;
+  try {
+    level = editorReadLevel(saved);
+  } catch {
+    return;
   }
+  editorApplyLevel(level, false);
 }

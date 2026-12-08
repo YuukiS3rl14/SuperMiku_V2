@@ -1,56 +1,39 @@
-<!DOCTYPE HTML>
-
-<html lang="en-us">
-
+<!DOCTYPE html>
+<html lang="es">
 <head>
-	<meta charset="utf-8">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Super Miku</title>
   <link rel="icon" href="assets/favicon.png">
-  <link href="default.css" rel="stylesheet">
-  <link href="Fonts/stylesheet.css" rel="stylesheet">
-	<script src="ui.js"></script>
+  <link rel="stylesheet" href="Fonts/stylesheet.css">
+  <link rel="stylesheet" href="default.css">
+  <script src="ui.js" defer></script>
 </head>
+<body>
+  <header id="header">
+    <h1>Super Miku</h1>
+    <button id="unlimited_life" type="button" aria-pressed="false">Reaparición desactivada</button>
+  </header>
 
-<body onload="start()">
-  
-  <!-- Top header -->
-  <div id="header">
-    <!-- <img id="beta" src="Theme/Beta.png"> -->
-    <!-- <span id="version"></span> -->
-    <button id="unlimited_life" type="button" onclick="toggleUnlimitedLife()" title="Automatically revive Mario after each death">NO CAP REVIVE: OFF</button>
-  </div>
-  
-  <!-- Game itself -->
-  <iframe id="game" src="mario.html"></iframe>
-  
-  <!-- After the game (retracts as needed) -->
-  <div id="after">
-  
-    <!-- Level Editor popup -->
-    <div id="out_editor" class="bar1">
-      <div class="label">- Level Editor -</div>
+  <iframe id="game" src="mario.html" title="Super Miku, zona de juego"></iframe>
+
+  <nav id="after" aria-label="Controles del juego">
+    <details class="bar1">
+      <summary>Editor</summary>
       <div id="in_editor" class="expander"></div>
-    </div>
-    
-    <!-- Map Selector popup -->
-    <div id="out_mapselect" class="bar1">
-      <div class="label">- Map Select -</div>
+    </details>
+    <details class="bar1">
+      <summary>Niveles</summary>
       <div id="in_mapselect" class="expander"></div>
-    </div>
-    
-    <!-- Options popup -->
-    <div id="out_options" class="bar1">
-      <div class="label">- Options -</div>
+    </details>
+    <details class="bar1">
+      <summary>Opciones</summary>
       <div id="in_options" class="expander"></div>
-    </div>
-    
-    <!-- Key Mapping popup -->
-    <div id="out_keymapping" class="bar1">
-      <div class="label">- Keys Mapping -</div>
+    </details>
+    <details class="bar1">
+      <summary>Teclas</summary>
       <div id="in_keymapping" class="expander"></div>
-    </div>
-    
-  </div>
-  
+    </details>
+  </nav>
 </body>
-
 </html>

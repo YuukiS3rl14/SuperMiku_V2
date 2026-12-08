@@ -194,9 +194,11 @@ canvas {
 }
 .control:hover, .control.enabled { opacity: 1; }
 .controltext {
+  display: block;
   padding-top: 21px;
-  font-size: 11px;
-  opacity: .49;
+  font: 8px "Press Start", monospace;
+  color: white;
+  text-shadow: 1px 1px black;
 }
 
 /* Editor - Bottom Bar */

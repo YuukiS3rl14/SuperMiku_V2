@@ -156,6 +156,17 @@ pip-log.txt
 #Translations
 *.mo
 
+# Entornos locales y secretos
+/.venv/
+.env
+.env.*
+!.env.example
+
+# Herramientas de verificación
+/node_modules/
+/playwright-report/
+/test-results/
+
 #Mr Developer
 .mr.developer.cfg
 

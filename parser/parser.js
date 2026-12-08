@@ -42,21 +42,21 @@ function handleFileSelect(event) {
   this.style.backgroundColor = "";
   
   var files = window.files = event.dataTransfer.files,
-      output = [],
-      type;
+      output = document.createDocumentFragment(),
+      types = ["image/gif", "image/png", "image/jpeg", "image/jpg"];
   for(var i = 0, f; f = files[i]; i++) {
-    type = f.type.split("/")[1];
-    // Only images allowed!
-    if(type == "gif" || type == "png" || type == "jpeg" || type == "jpg") {
+    var row = document.createElement("li");
+    if(types.includes(f.type)) {
       ++num_files;
-      output.push("<li><strong>", f.name, "</strong> <grey>(", type, ")</grey>");
+      row.textContent = f.name + " (" + f.type + ")";
       outlist.appendChild(getWorkerElement(f));
     }
-    else output.push("<li>Only images are supported! <grey>(" + type + ")</grey></li>");
+    else row.textContent = "Formato de imagen no admitido.";
+    output.appendChild(row);
   }
   // Update output & outlist
   dropzone.innerHTML = files.length + " file" + (files.length == 1 ? "" : "s") + " selected"
-  curlist.innerHTML = output.join("");
+  curlist.replaceChildren(output);
   // numdisplay.innerHTML = "Showing " + num_files + " file" + (num_files == 1 ? "" : "s") + ":";
 }
 
@@ -141,7 +141,7 @@ function startWorking(event) {
       context = canvas.getContext("2d");
   
   // Create the image
-  var img = document.createElement("image");
+  var img = document.createElement("img");
   img.src = result;
       
   // Draw & parse the image once it's loaded
@@ -155,7 +155,9 @@ function startWorking(event) {
     
     // Update visually, then work
     setTimeout(function() {
-      element.status.innerHTML = "<strong>" + element.name + "</strong><weak><grey style='text-shadow:none;'>(" + palette_name + ")</grey></weak>";
+      const filename = document.createElement("strong");
+      filename.textContent = element.name;
+      element.status.replaceChildren(filename, " (" + palette_name + ")");
       element.status.style.color = "white";
       element.progress.style.backgroundColor = "rgb(35,35,70)";
     

@@ -10,11 +10,9 @@ function resetMaps() {
   
   // Mapfuncs starts off such that [X][Y] is window.WorldXY, if it exists
   window.mapfuncs = new Array(9);
-  // For each [i][j], if window.WorldIJ exists, it's used
-  // Otherwise it will be queried via AJAX later
-  for(var i = 1, j; i <= 9; ++i) {
-    mapfunc = mapfuncs[i] = [0,0,0,0,0];
-    for(j = mapfunc.length; j >= 0; --j)
+  for(i = 1; i <= 8; ++i) {
+    mapfunc = mapfuncs[i] = new Array(5);
+    for(j = 1; j <= 4; ++j)
       mapfunc[j] = window["World" + i + "" + j];
   }
   
@@ -32,9 +30,6 @@ function resetMaps() {
   mapfuncs["Special"] = {
     Blank: BlankMap
   }
-  
-  // Maps not found, and sounds, are loaded via AJAX
-  startLoadingMaps();
 }
 
 // A new map, which contains general settings for the game run
@@ -246,7 +241,7 @@ function setAreaPreCreation(area) {
   
   if(map.random) {
     data.world.amount = "Random Map";
-    data.world.element.innerHTML = "WORLD<br>Random Map";
+    data.world.element.innerHTML = "MUNDO<br>Aleatorio";
   }
 }
 function clearTexts() {
@@ -680,8 +675,9 @@ function fillPreWater(xloc, yloc, width) {
   var dtb = DtB(yloc),
       numy = ceil(dtb / 5.5),
       dtby = numy * 5;
-  pushPreScenery("Water", xloc, yloc - 5.5, width * 4 / 3);
-  pushPreScenery("WaterFill", xloc, yloc - dtby - 15.5, width * 4 / 3, numy + 2);
+  var surface = pushPreScenery("Water", xloc, yloc - 5.5, width * 4 / 3);
+  var fill = pushPreScenery("WaterFill", xloc, yloc - dtby - 15.5, width * 4 / 3, numy + 2);
+  return [surface, fill];
 }
 
 function pushPrePlatformGenerator(xloc, width, dir) {
@@ -1116,19 +1112,16 @@ function World11(map) {
       greeter += "background-repeat: no-repeat;";
       greeter += "background-position: 7px 7px, 336px 7px, 7px 168px, 336px 168px";
       greeter += "'>";
-      greeter += "  <p style='text-align:left;padding:7px 0 11px 11px;color:#ffcccc;font-family: Super Plumber Bros;font-size:77px;text-shadow:3px 8px black'>";
-      greeter += "    <span style='font-size:84px'>super</span>";
-      greeter += "    <br><br>"; // To do: make this not so font dependant
-      greeter += "    <span style='font-size:81px;line-height:96px'>MARIO BROS.</span>";
+      greeter += "  <p style='margin:0;padding:20px;color:#ffeaeb;font-size:28px;line-height:1.6;text-shadow:3px 4px black'>";
+      greeter += "    SUPER MIKU";
       greeter += "  </p>";
       greeter += "</div>";
-      greeter += "<div id='boo' style='text-align:right;color:#ffcccc;margin-top:-7px;width:350px;height:35px;'>&copy;1985 NINTENDO</div>";
-      greeter += "<p id='explanation' style='text-align:center;<!--/*text-shadow:2px 2px 1px black;*/-->margin-left:7px;'>";
-      greeter += "  Move: Arrows/WASD";
+      greeter += "<p id='explanation' style='text-align:center;margin-left:7px;line-height:1.6'>";
+      greeter += "  Mover y saltar: flechas o WASD";
       greeter += "  <br>";
-      greeter += "  Fire/Sprint: Shift/CTRL";
+      greeter += "  Correr y lanzar fuego: Shift o Ctrl";
       greeter += "  <br>";
-      greeter += "  Pause/Mute: P/M ";
+      greeter += "  Pausa: P · Audio: M";
       // greeter += "  <br>";
       // greeter += "  TOP- " + (localStorage.highscore || "000000");
       greeter += "</p>";
@@ -1364,13 +1357,6 @@ function WorldRandomCastle(map) {
   map.respawndist = 35;
   randMapType(map);
 }
-
-console.log("This is an offline copy of Full Screen player, intended for private testing.",
-            "Normally, maps are loaded over-eagerly via AJAX requests; for the sake of offline use,",
-            "they have all been copied to the bottom of maps.js instead.",
-            "If you wish to make changes to a map, change both maps.js::WorldXY(map) and Maps/WorldXY.js",
-            "\n",
-            "To use Full Screen Mario normally, delete this log message and all functions after it in maps.js.");
 
 function World12(map) {
   map.locs = [
@@ -3063,10 +3049,10 @@ function World52(map) {
       pushPreThing(Stone, 0, 0, 4);
       pushPreThing(Stone, 40, 0, 72);
       pushPreThing(Platform, 120, 32, 8, collideTransport);
-      fillPreThing(Stone, 120, 64, 16, 1, 8);
-      fillPreThing(Stone, 256, 80, 3, 1, 8);
-      fillPreThing(Stone, 288, 72, 16, 1, 8);
-      fillPreThing(Stone, 424, 80, 3, 1, 8);
+      fillPreThing(Coin, 120, 64, 16, 1, 8);
+      fillPreThing(Coin, 256, 80, 3, 1, 8);
+      fillPreThing(Coin, 288, 72, 16, 1, 8);
+      fillPreThing(Coin, 424, 80, 3, 1, 8);
       
       setExitLoc(2);
     })

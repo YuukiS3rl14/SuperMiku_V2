@@ -287,41 +287,60 @@ function mapKeyToControl(action, keyCode) {
 /* Triggers (from a UI)
 */
 function setMessageTriggers() {
-  // Commands will be sent in by these codes
-  var command_codes = {
-    setMap: triggerSetMap,
-    startEditor: function() { loadEditor(); },
-    toggleOption: function(data) { 
-      var name = "toggle" + data.option;
-      console.log(name, window[name]);
-      if(window[name]) window[name]();
-      else log("Could not toggle", name);
-    },
-	setKey: function(data) {
-	  mapKeyToControl(data.action, data.keyCode);
-  },
-    unlimitedLife: unlimitedLife,
-    toggleAutoRespawn: function() { toggleAutoRespawn(); }
+  if (window.parent === window) return;
+  const expectedOrigin = location.protocol === "file:" ? "null" : location.origin;
+  const options = {
+    Mute: () => AudioPlayer.toggleMute(),
+    Luigi: toggleLuigi,
+    FastFWD: toggleFastFWD
   };
-  
-  // When a message is received, send it to the appropriate command code
-  window.addEventListener("message", function(event) {
-    var data = event.data,
-        type = data.type;
-    // If the type is known, do it
-    if(command_codes[type])
-      command_codes[type](data);
-    // Otherwise complain
-    else {
-      console.log("Unknown event type received:", type, ".\n", data);
+  const keyActions = ["up", "down", "left", "right", "sprint", "pause", "mute"];
+
+  window.addEventListener("message", event => {
+    if (event.source !== window.parent || event.origin !== expectedOrigin) return;
+    const command = event.data;
+    if (!command || typeof command.type !== "string") return;
+
+    switch (command.type) {
+      case "setMap":
+        if (gameon && isSelectableMap(command.map)) triggerSetMap(command.map);
+        break;
+      case "startEditor":
+        if (gameon) loadEditor();
+        break;
+      case "toggleOption":
+        if (gameon && typeof command.option === "string" && Object.hasOwn(options, command.option)) {
+          options[command.option]();
+        }
+        break;
+      case "setKey":
+        if (keyActions.includes(command.action) && Number.isInteger(command.keyCode)
+            && command.keyCode >= 1 && command.keyCode <= 255) {
+          mapKeyToControl(command.action, command.keyCode);
+        }
+        break;
+      case "toggleAutoRespawn":
+        toggleAutoRespawn();
+        break;
+      case "getAutoRespawnState":
+        sendAutoRespawnState();
+        break;
     }
   });
 }
 
+function isSelectableMap(selection) {
+  if (!Array.isArray(selection) || selection.length !== 2) return false;
+  const [world, level] = selection;
+  if (world === "Random") return level === "Overworld";
+  return Number.isInteger(world) && world >= 1 && world <= 8
+    && Number.isInteger(level) && level >= 1 && level <= 4;
+}
+
 // The UI has requested a map change
-function triggerSetMap(data) {
+function triggerSetMap(selection) {
   clearPlayerStats();
-  setMap.apply(this, data.map || []);
+  setMap(selection);
   setLives(3);
 }
 
@@ -340,9 +359,28 @@ function unlimitedLife() {
   playerDropsIn(data.deathx);
 }
 
-function toggleAutoRespawn(button) {
+function toggleAutoRespawn() {
   window.autoRespawn = !window.autoRespawn;
-  button = button || document.getElementById("unlimited_life");
-  if(button)
-    button.innerHTML = window.autoRespawn ? "NO CAP REVIVE: ON" : "NO CAP REVIVE: OFF";
+  renderAutoRespawnButton();
+  sendAutoRespawnState();
+}
+
+function renderAutoRespawnButton() {
+  if (window.parent !== window) return;
+  let button = document.getElementById("unlimited_life");
+  if (!button) {
+    button = document.createElement("button");
+    button.id = "unlimited_life";
+    button.type = "button";
+    button.addEventListener("click", toggleAutoRespawn);
+    body.appendChild(button);
+  }
+  button.setAttribute("aria-pressed", String(window.autoRespawn));
+  button.textContent = window.autoRespawn ? "Reaparición activada" : "Reaparición desactivada";
+}
+
+function sendAutoRespawnState() {
+  if (window.parent === window) return;
+  const targetOrigin = location.protocol === "file:" ? "*" : location.origin;
+  window.parent.postMessage({ type: "autoRespawnState", enabled: window.autoRespawn }, targetOrigin);
 }

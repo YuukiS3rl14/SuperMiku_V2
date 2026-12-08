@@ -48,6 +48,7 @@ function FullScreenMario() {
 
   window.luigi = (localStorage && localStorage.luigi == "true");
   window.autoRespawn = false;
+  renderAutoRespawnButton();
   window.addEventListener("keydown", startThemeAfterInteraction);
   window.addEventListener("pointerdown", startThemeAfterInteraction);
 
@@ -97,7 +98,6 @@ function resetMeasurements() {
   window.paused   = true;
   
   resetGameScreen();
-  if(!window.parentwindow) window.parentwindow = false;
 }
 
 // Unitsize is kept as a measure of how much to expand (typically 4)
@@ -132,7 +132,7 @@ function getGameScreen() {
   // This is the bottom of the screen - water, pipes, etc. go until here
   window.botmax = this.height - ceilmax;
   if(botmax < unitsize) {
-    body.innerHTML = "<div><br>Your screen isn't high enough. Make it taller, then refresh.</div>";
+    body.textContent = "Amplía la altura de la ventana y recarga el juego.";
   }
   
   // The distance at which Things die from falling
@@ -164,10 +164,10 @@ function resetEvents() {
 function resetSounds() {
   window.sounds = {};
   window.theme = false;
-  window.muted = (localStorage && localStorage.muted == "true");
   
   window.AudioPlayer = new AudioPlayr({
     directory: "Sounds",
+    localStorageMuted: "muted",
     getVolumeLocal: function() { return .49; },
     getThemeDefault: function() { return area.theme; }, 
     library: {
