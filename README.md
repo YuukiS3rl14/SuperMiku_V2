@@ -1,5 +1,26 @@
 # Super Miku
 
+![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black)
+![HTML5](https://img.shields.io/badge/HTML5-E34F26?style=for-the-badge&logo=html5&logoColor=white)
+![CSS3](https://img.shields.io/badge/CSS3-1572B6?style=for-the-badge&logo=css3&logoColor=white)
+
+![Platform](https://img.shields.io/badge/Platform-Web-blue)
+![Game](https://img.shields.io/badge/Game-Platformer_2D-purple)
+![Levels](https://img.shields.io/badge/Levels-32-green)
+![Status](https://img.shields.io/badge/Status-In_Development-orange)
+
+[![CI](https://github.com/YuukiS3rl14/SuperMiku_V2/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/YuukiS3rl14/SuperMiku_V2/actions/workflows/ci.yml)
+
+![Last commit](https://img.shields.io/github/last-commit/YuukiS3rl14/SuperMiku_V2)
+
+![Repo size](https://img.shields.io/github/repo-size/YuukiS3rl14/SuperMiku_V2)
+
+![Top language](https://img.shields.io/github/languages/top/YuukiS3rl14/SuperMiku_V2)
+
+[![Release](https://img.shields.io/github/v/release/YuukiS3rl14/SuperMiku_V2?include_prereleases)](https://github.com/YuukiS3rl14/SuperMiku_V2/releases)
+
+[![Jugar demo](https://img.shields.io/badge/JUGAR-DEMO-28a745?style=for-the-badge&logo=githubpages&logoColor=white)](https://yuukis3rl14.github.io/SuperMiku_V2/)
+
 Juego de plataformas 2D para navegador protagonizado por Hatsune Miku. **Manuel Valenzuela** desarrolló esta adaptación con fines académicos y como pasatiempo.
 
 ![Portada de Super Miku, juego de plataformas para navegador de Manuel Valenzuela](docs/images/super-miku-portada.png)
