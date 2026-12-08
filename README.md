@@ -23,7 +23,7 @@
 
 Juego de plataformas 2D para navegador protagonizado por Hatsune Miku. **Manuel Valenzuela** desarrolló esta adaptación con fines académicos y como pasatiempo.
 
-![Portada de Super Miku, juego de plataformas para navegador de Manuel Valenzuela](docs/images/super-miku-portada.png)
+![Portada de Super Miku, juego de plataformas para navegador de Manuel Valenzuela](docs/images/super-miku-portada.jpg)
 
 El juego incluye 32 niveles, un modo de generación aleatoria, reaparición automática opcional y un editor de niveles con guardado local y formato JSON.
 
